@@ -4,6 +4,7 @@
 # v0.95 IS OUT :D
 # v1 will be more polished
 # also lots of skidding
+export PATH="/mnt/stateful_partition/dev_image/python3.12.13$(uname -m)/bin:$PATH"
 if [[ -d /mnt/stateful_partition/nix/store ]]; then
   mkdir -p /nix 2>/dev/null || true
   mount --bind /mnt/stateful_partition/nix /nix
