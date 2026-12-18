@@ -1,19 +1,25 @@
 #!/bin/bash
-read -p "enter board you wanna download a sh1mmer shim for >  " board
-wget -q --show-progress https://github.com/crosbreaker/sh1mmer/releases/download/legacy/${board}-legacy.zip
-#catzipfile=$(cat "${board}-legacy.zip") got a error for ts
-# if [[ "$catzipfile" == ""]]; then
-#  echo "invalid zip file check if you typed the board name correctly"
-#  exit 1
-#else
-#  echo "Downloaded Successfully!"
-#  echo ":3"
-#  echo "#myamazingsummer"
-#fi
-# probably a way to make ts work but im too skiddy to want to find it :(
-echo "Downloaded Shim!"
-echo "prebuilt shims made by crosbreaker"
-echo "sh1mmer shims by mercury workshop"
-echo "shxmm3r by sudoh"
-echo "#myamazingsummer"
-exit 0
+# i skidded a bit copying the download logic from https://discord.com/channels/419123358698045453/1402699981206327366 
+valid_boards="ambassador banon brask brya clapper coral corsola cyan dedede edgar elm enguarde fizz glimmer grunt hana hatch jacuzzi kalista kefka kukui lulu nami nissa octopus orco puff pyro reef reks relm sand sentry snappy stout strongbad tidus trogdor ultima volteer zork"
+download_board()
+{
+        echo "Downloading file from https://dl.cros.download/files/${board}/${board}.zip..."
+        wget -q "https://dl.cros.download/files/${board}/${board}.zip" -O "./${board}.zip" || exit 1
+        unzip ${board}.zip
+        rm ./${board}.zip
+}
+
+read -p "enter board you wanna download a raw shim for >  " board
+found="no"
+
+for item in $valid_boards; do
+    if [ "$board" = "$item" ]; then
+        found="yes"
+    fi
+done
+
+if [ "$found" = "no" ]; then
+    echo "Error: invalid board"
+    exit 1
+fi
+download_board
