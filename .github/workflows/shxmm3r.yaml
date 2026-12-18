@@ -1,32 +1,39 @@
 on:
-  workflow_dispatch:   
+  workflow_dispatch:
 
 permissions:
-  contents: write  
+  contents: write
 
 jobs:
   build:
-    strategy: 
+    strategy:
       matrix:
-        board: [ambassador, banon, brask, brya, clapper, coral, corsola, cyan, dedede, edgar, elm, enguarde, fizz, glimmer, grunt, hana, hatch, jacuzzi, jacuzzi_makomo, kalista, kefka, kukui, lulu, nami, nissa, octopus, orco, puff, pyro, reef, reks, relm, sand, sentry, snappy, stout, strongbad, tidus, trogdor, ultima, volteer, zork]
+        board: [nissa, octopus]
 
     runs-on: ubuntu-latest
     steps:
       - name: Download repo
         uses: actions/checkout@v4
-      
+
       - name: build legacy
         run: |
+          set -e
           set -x
-          sudo apt install pv -y
-          wget -q "https://github.com/crosbreaker/sh1mmer/releases/download/legacy/${{ matrix.board }}-legacy.zip"
-          unzip ${{ matrix.board }}-legacy.zip
-          sudo bash builder.sh ${{ matrix.board }}.bin
-
-      - name: upload
-        uses: softprops/action-gh-release@v2
+          sudo apt-get update && sudo apt-get install -y gdisk vboot-utils e2fsprogs util-linux coreutils zip kpartx
+          mkdir -p ./lib/bin/x86_64
+          ln -sf "$(command -v cgpt)" ./lib/bin/x86_64/cgpt
+          BOARD="${{ matrix.board }}"
+          SUB="dl"
+          PATH_PREFIX="files"
+          echo "Downloading file from https://$SUB.cros.download/$PATH_PREFIX/$BOARD/$BOARD.zip..."
+          wget -q "https://$SUB.cros.download/$PATH_PREFIX/$BOARD/$BOARD.zip" -O "./$BOARD.zip"
+          unzip -o "$BOARD.zip"
+          rm -f "./$BOARD.zip"
+          sudo bash builder.sh "$BOARD.bin"
+          ls
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: legacy
-          files: ${{ matrix.board }}.bin
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          name: ${{ matrix.board }}_shxmm3r
+          path: ${{ matrix.board }}.bin
+          retention-days: 7
