@@ -1,0 +1,100 @@
+#!/bin/bash
+# created by dmd
+# this is a tiny wrapper for skids (and myself) to use nix easier
+
+R='\033[0;31m'
+G='\033[0;32m'
+B='\033[0;34m'
+UN='\033[4m'
+RUN='\033[24m'
+N='\033[0m'
+
+if [[ "${BASH_SOURCE[0]}" != "${0}" ]]; then
+  SOURCED=1
+else
+  SOURCED=0
+fi
+
+if [[ ! $NIX_PROFILES ]]; then
+  if [[ -d /mnt/stateful_partition/nix/store ]]; then
+    # issues can get caused if a user has a custom shell.
+    # before, this code only ran if .bashrc was sourced,
+    # but the shell wouldn't open if .bashrc wasn't sourced
+    # chicken and egg. we fix it here.
+    if ! mountpoint -q /nix; then
+      sudo mkdir -p /nix 2>/dev/null || true
+      sudo mount --bind /mnt/stateful_partition/nix /nix
+    fi
+    if ! mountpoint -q /root && [[ -d /mnt/stateful_partition/nix_home ]]; then
+      sudo mount --bind /mnt/stateful_partition/nix_home /root
+    fi
+    export HOME=/root
+    source /root/.nix-profile/etc/profile.d/nix.sh
+    unset LD_LIBRARY_PATH
+  fi
+fi
+echo -e "Ocassionally Nix will output errors about failing to kill a process. ${B}These can be safely ignored${N}, the Nix crash has been fixed."
+echo -e "If you get constant metadata errors, run ${R}mix repair${N}"
+[[ "$SOURCED" == 1 ]] && return 0
+case "$1" in
+  install)
+    if [ -z "$2" ]; then
+      echo "Usage: mix install <pkg1> [pkg2...]"
+    else
+      pkgs=()
+      for p in "${@:2}"; do
+        pkgs+=("nixpkgs.$p")
+      done
+        nix-env -iA "${pkgs[@]}"
+    fi
+    ;;
+  search)
+    if [ -n "$2" ]; then
+      echo "Searching packages for '$2', this may take a moment.."
+      nix search nixpkgs "$2" --extra-experimental-features "nix-command flakes"
+    else
+      echo "Usage: mix search <query>"
+    fi
+    ;;
+  list)
+    nix-env -q
+    ;;
+  revert)
+    nix-env --rollback
+    ;;
+  repair)
+    .nix-repair.sh
+    ;;
+  upgrade)
+    if [ -z "$2" ]; then
+      nix-channel --update
+      nix-env --upgrade
+    else
+      pkgs=()
+      for p in "${@:2}"; do
+        pkgs+=("$p")
+      done
+      nix-env --upgrade "${pkgs[@]}"
+    fi
+    ;;
+  help)
+    cat <<EOF | xargs -0 echo -ne
+${G}MIX${N} (${G}M${N}odmium s${G}I${N}mplified ni${G}X${N})
+Usage: mix {install|search|list|revert|upgrade|remove|help} [args]
+-- Mix is a ${UN}command wrapper${RUN} for Nix --
+-- You can search for packages on https://search.nixos.org/packages --
+EOF
+    ;;
+  remove)
+    if [ -n "$2" ]; then
+      nix-env -e "$2"
+      nix-collect-garbage -d
+    else
+      echo "Usage: mix remove <package>"
+    fi
+    ;;
+  *)
+    echo "Usage: mix {install|search|list|revert|repair|upgrade|remove|help} [args]"
+    exit 1
+    ;;
+esac

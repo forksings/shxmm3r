@@ -4,6 +4,13 @@
 # v0.95 IS OUT :D
 # v1 will be more polished
 # also lots of skidding
+if [[ -d /mnt/stateful_partition/nix/store ]]; then
+  mkdir -p /nix 2>/dev/null || true
+  mount --bind /mnt/stateful_partition/nix /nix
+  [[ -d /mnt/stateful_partition/nix_home ]] && mount --bind /mnt/stateful_partition/nix_home /root
+  export HOME=/root
+  [ -f /root/.nix-profile/etc/profile.d/nix.sh ] && source /root/.nix-profile/etc/profile.d/nix.sh
+fi
 if ! ls /mnt 2>&1 >/dev/null; then
    mkdir /mnt
    mkdir /mnt/roota
